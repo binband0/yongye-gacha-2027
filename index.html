@@ -112,21 +112,23 @@ dialog::backdrop{background:#0b1c26cc}
 <dialog id="shot" aria-labelledby="sh"><div class="dh"><h2 id="sh">스토리 이미지</h2><button data-x>닫기</button></div><img id="pic" alt="운세 결과 스토리 이미지"><p id="how">이미지를 길게 누르면 저장할 수 있어요.</p><div class="acts"><button class="hot" id="save2">이미지 저장</button><button class="blu" id="share2">공유하기</button></div></dialog>
 <style>
 .wide{grid-column:1/-1}
-#wall0{pointer-events:auto;min-height:44px;padding:0 18px;border-radius:99px;background:#fff;font-weight:700;font-size:16px;box-shadow:0 2px 10px #00263d1f}
+#wall0{pointer-events:auto;position:absolute;right:12px;bottom:calc(100% + 0px);min-height:44px;padding:0 16px;border-radius:99px;background:#fff;font-weight:700;font-size:16px;box-shadow:0 2px 10px #00263d1f}
 #cheer{width:min(640px,calc(100% - 24px))}
 #cform{padding:4px 22px 18px;display:grid;gap:8px}#cform p{font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:44px;padding:0 14px;border-radius:99px;background:#f3f3f2;font-size:16px}
 .chips [aria-pressed=true]{background:var(--ink);color:#fff}
-#cprev{background:var(--mist);border-radius:16px;padding:12px 16px;font-weight:700}
+#cs{width:100%;box-sizing:border-box;resize:none;border:2px solid #cfe3ee;border-radius:16px;padding:12px 14px;font-family:inherit;font-size:18px;font-weight:500;line-height:1.45;color:var(--ink);background:#fff}#cs:focus{outline:0;border-color:#00a0e9}#cs::placeholder{color:#6f6865}
+#cform label{font-weight:700}#cnt{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:500;color:#5d5653}
 #csend{min-height:52px;border-radius:99px;background:var(--red);color:#fff;font-weight:700}#csend:disabled{opacity:.5}
 #cstat{font-size:15px;min-height:1.6em}
 #clist{list-style:none;padding:0 22px 22px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
 #clist li{display:grid;grid-template-columns:52px 1fr;gap:8px;align-items:center;background:#f7f9fa;border-radius:16px;padding:8px 12px 8px 6px;font-size:16px;line-height:1.4}
+#clist li>div{min-width:0;overflow-wrap:anywhere}#clist .rp{float:right;min-height:0;padding:10px 6px;margin:-8px -8px -10px 0;background:none;font-size:14px;color:#5d5653;text-decoration:underline}
 #clist img{width:52px;height:52px}#clist small{display:block;font-size:14px;color:#5d5653}
 </style>
 <dialog id="cheer" aria-labelledby="ch"><div class="dh"><h2 id="ch">신년 응원하기</h2><button data-x>닫기</button></div>
-<div id="cform"><p>누구에게</p><div class="chips" id="cw"></div><p>응원 한마디</p><div class="chips" id="cm"></div><div id="cprev"></div><button id="csend">응원 붙이기</button><p id="cstat" role="status"></p></div><ul id="clist"></ul></dialog>
+<div id="cform"><label for="cs">하고 싶은 응원을 적어 주세요</label><textarea id="cs" rows="2" maxlength="40" enterkeyhint="send" placeholder="예: 2027년엔 우리 과 전원 A+ 가자!"></textarea><p id="cnt"><span>욕설, 연락처, 링크는 올라가지 않아요.</span><span id="cn">0/40</span></p><p>뭐라고 쓸지 모르겠다면</p><div class="chips" id="cm"></div><button id="csend">응원 붙이기</button><p id="cstat" role="status"></p></div><ul id="clist"></ul></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
@@ -524,23 +526,28 @@ const pics=[];
 $('dex').onclick=()=>{
  $('grid').innerHTML=ITEMS.map((t,i)=>{const g=st.log[t.id];return`<li><button data-i="${i}" ${g?'':'disabled'} class="${t.top?'sec':''}"><img alt="" ${pics[i]?`src="${pics[i]}"`:''}>${g||!t.top?t.n:'시크릿'}<small>${g?'획득, '+g.g:'아직 안 나옴'}</small></button></li>`}).join('');$('book').showModal();const im=$('grid').querySelectorAll('img');let i=0;(function next(){while(pics[i])i++;if(i<ITEMS.length&&$('book').open){im[i].src=pics[i]=photo(i,320).toDataURL();setTimeout(next,0)}})()};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)story(st.log[ITEMS[b.dataset.i].id])};
-/* ---------- 응원 방명록: 정해진 문장만 고르므로 욕설이나 개인정보가 들어올 수 없다 ---------- */
+/* ---------- 응원 방명록: 직접 쓴다. 욕설, 연락처, 링크는 여기와 저장소 규칙 양쪽에서 막고, 신고 3번이면 숨는다 ---------- */
 const CHEER=window.claude?'':'yongye-gacha-2027'; // Firebase 프로젝트 ID. 비어 있으면 방명록이 보이지 않는다(Claude 안에서는 외부 저장소에 닿지 못해 숨긴다)
 const WHO=['시험 보는 너에게','새내기에게','졸업반에게','취준생에게','우리 과 동기에게','고생한 조장에게','자취생에게','통학러에게','나 자신에게'];
 const MSG=['찍은 것도 다 맞아라!','올해는 네 차례야','밥은 꼭 챙겨 먹자','천천히 가도 괜찮아','장학금 받자!','합격 소식 기다릴게','오늘도 잘 버텼어','2027년엔 더 웃자','A+ 가자!','종강까지 같이 가자','너라면 할 수 있어','푹 자고 다시 해 보자','좋은 사람만 만나길','지각 없는 한 해 되길','흉 나와도 액땜이야','송담이가 응원해'];
 const FS='https://firestore.googleapis.com/v1/projects/'+CHEER+'/databases/(default)/documents',ask=(p,b)=>fetch(FS+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(x=>{if(!x.ok)throw x.status;return x.json()});
-const cOn=!!CHEER;let cw=0,cm=0,cAt=0;
+const cOn=!!CHEER;let cAt=0;
 const ago=t=>{const m=(Date.now()-t)/6e4|0;return m<1?'방금':m<60?m+'분 전':m<1440?(m/60|0)+'시간 전':(m/1440|0)+'일 전'};
 const thumb=i=>pics[i]??=photo(i,320).toDataURL();
-const cell=o=>{const n=k=>+(o.fields?.[k]?.integerValue??-1),w=WHO[n('w')],m=MSG[n('m')],i=n('i');if(!w||!m||!ITEMS[i])return null;const li=document.createElement('li'),im=new Image(),d=document.createElement('div'),t=document.createElement('small');im.src=thumb(i);im.alt=ITEMS[i].n;t.textContent=ago(Date.parse(o.fields.t.timestampValue)||Date.now());d.append(w+', '+m,t);li.append(im,d);return li};
-async function cLoad(){const q={from:[{collectionId:'cheers'}]};try{const[a,b]=await Promise.all([ask(':runQuery',{structuredQuery:{...q,orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:40}}),ask(':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:q,aggregations:[{alias:'n',count:{}}]}})]);
- const L=a.map(x=>x.document&&cell(x.document)).filter(Boolean);$('clist').replaceChildren(...L);$('wn').textContent=b[0]?.result?.aggregateFields?.n?.integerValue||'';if(!L.length)$('cstat').textContent='아직 응원이 없어요. 첫 응원을 남겨 주세요.'}catch{$('cstat').textContent='응원을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'}}
-const cDraw=()=>{for(const[id,A,v]of[['cw',WHO,cw],['cm',MSG,cm]])[...$(id).children].forEach((b,i)=>b.setAttribute('aria-pressed',i==v));$('cprev').textContent=WHO[cw]+', '+MSG[cm]};
-if(cOn){for(const[id,A,f]of[['cw',WHO,i=>cw=i],['cm',MSG,i=>cm=i]])$(id).append(...A.map((x,i)=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>{f(i);cDraw()};return b}));cDraw();$('wall1').hidden=false;
+const RX={ok:new RegExp("^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 .,!?~^*+=:;()<>/%&'\"_ㆍ·…♥♡★☆♪♬☀-➿⭐❤️‍🌀-🫿-]+$",'u'),has:/[가-힣a-zA-Z]{2}/,strip:/[^가-힣ㄱ-ㅎㅏ-ㅣa-z ]/g,bad:/(씨발|시발|씨팔|시팔|씨빨|시빨|쉬발|쒸발|싸발|씨바|씨부랄|시부랄|씨벌|슈발|ㅅㅂ|ㅆㅂ|ㅅㅍ|ㅂㅅ|ㅄ|ㅈㄹ|ㅈㄴ|ㅅㄲ|ㄲㅈ|병신|븅신|빙신|뷩신|지랄|좆|좇|존나|존니|졸라|조까|조깟|개새|개 새 ?끼|개색|개년아|개놈|개같|개소리|새끼|쌔끼|쉐끼|색기|썅|쌍년|쌍놈|년놈|미친놈|미친년|미친새|꺼져|닥쳐|엿먹|뒤져라|뒈져|죽어|죽여|죽을래|자살|섹스|쎅스|야동|포르노|자위|개보지|왕자지|보지년|보지털|창녀|창놈|걸레년|강간|성폭|몰카|느금|니애미|니에미|니엄마|엠창|애미없|에미없|한남충|한남놈|한녀|김치녀|된장녀|맘충|틀딱|급식충|지잡|장애새|병자새|찐따|멍청|못생|재수없|망해라|노답|극혐|혐오|일베|짱깨|쪽바리|깜둥이|도박|바카라|카지노|fuck|fuk|shit|bitch|pussy|dick|nigg|porn|sex|sibal|ssibal|byungsin|byeongsin|jiral|jonna)/,edge:/(^| )(시 +발|씨 +발|병 +신|지 +랄|새 +끼|존 +나|좆 *|시바|니미|니애비|애자|호로|후장|창 +녀|섹 +스|ㅅ +ㅂ|ㅆ +ㅂ|ㅂ +ㅅ|ㅈ +ㄹ|ㅈ +ㄴ|개 +새 +끼|f u c k|ass)( |$)/,num:/[0-9]{7}/,link:/(https?|www|[.](com|net|kr|me|io|org|gg|ly|xyz|link)|@|카톡|카카오톡|오픈채팅|오픈톡|텔레그램|라인아이디|인스타|디엠|계좌|전화번호|연락처)/}; // 저장소 규칙(firestore.rules)과 같은 목록
+const why=s=>{const low=s.toLowerCase(),n=low.replace(RX.strip,'');return !RX.has.test(s)?'응원을 두 글자 이상 적어 주세요.':s.length>40?'40자까지 적을 수 있어요.':RX.bad.test(n)||RX.edge.test(n)?'응원에 어울리지 않는 말이 있어요. 조금만 바꿔 주세요.':RX.link.test(low)||RX.num.test(s.replace(/[^0-9a-zA-Z가-힣]/g,''))?'연락처나 링크는 올릴 수 없어요.':!RX.ok.test(s)?'쓸 수 없는 글자가 있어요. 한글, 영어, 숫자, 이모지로 적어 주세요.':''};
+const mine=(()=>{try{return new Set(JSON.parse(localStorage.getItem('yasu-rp')||'[]'))}catch{return new Set}})();
+const cell=o=>{const F=o.fields||{},n=k=>+(F[k]?.integerValue??-1),s=F.s?.stringValue??(WHO[n('w')]&&MSG[n('m')]?WHO[n('w')]+', '+MSG[n('m')]:''),i=n('i');if(!s||why(s)||!ITEMS[i]||n('r')>=3||mine.has(o.name))return null;const li=document.createElement('li'),im=new Image(),d=document.createElement('div'),t=document.createElement('small');im.src=thumb(i);im.alt=ITEMS[i].n;t.textContent=ago(Date.parse(F.t?.timestampValue)||Date.now());d.append(s,t);
+ if(F.s){const b=document.createElement('button');b.type='button';b.className='rp';b.textContent='신고';b.setAttribute('aria-label','신고: '+s);b.onclick=async()=>{if(b.textContent=='신고'){b.textContent='숨기고 신고할까요?';return}b.disabled=true;mine.add(o.name);try{localStorage.setItem('yasu-rp',JSON.stringify([...mine]))}catch{}li.remove();$('cstat').textContent='신고했어요. 이 응원은 더 이상 보이지 않아요.';ask(':commit',{writes:[{update:{name:o.name,fields:{r:{integerValue:String(n('r')+1)}}},updateMask:{fieldPaths:['r']},currentDocument:{exists:true}}]}).catch(()=>{})};t.prepend(b)}
+ li.append(im,d);return li};
+async function cLoad(){const q={from:[{collectionId:'cheers'}]};try{const[a,b]=await Promise.all([ask(':runQuery',{structuredQuery:{...q,orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:80}}),ask(':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:q,aggregations:[{alias:'n',count:{}}]}})]);
+ const L=a.map(x=>x.document&&cell(x.document)).filter(Boolean).slice(0,40);$('clist').replaceChildren(...L);$('wn').textContent=b[0]?.result?.aggregateFields?.n?.integerValue||'';if(!L.length)$('cstat').textContent='아직 응원이 없어요. 첫 응원을 남겨 주세요.'}catch{$('cstat').textContent='응원을 불러오지 못했어요. 잠시 뒤에 다시 열어 주세요.'}}
+const cDraw=()=>{$('cn').textContent=$('cs').value.length+'/40'};
+if(cOn){$('cm').append(...MSG.slice(0,6).map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.onclick=()=>{$('cs').value=x;cDraw()};return b}));$('cs').oninput=()=>{cDraw();$('cstat').textContent=''};$('cs').onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing){e.preventDefault();$('csend').click()}};$('wall1').hidden=false;
  const open=()=>{$('cstat').textContent='';$('cheer').showModal();$('cheer').scrollTop=0;cLoad()};$('wall0').onclick=$('wall1').onclick=open;
- $('csend').onclick=async()=>{const left=20-(Date.now()-cAt)/1000|0;if(left>0)return $('cstat').textContent=left+'초 뒤에 또 남길 수 있어요.';$('csend').disabled=true;
+ $('csend').onclick=async()=>{const s=$('cs').value.normalize('NFC').replace(/\s+/g,' ').trim(),no=why(s);if(no)return $('cstat').textContent=no;const left=20-(Date.now()-cAt)/1000|0;if(left>0)return $('cstat').textContent=left+'초 뒤에 또 남길 수 있어요.';$('csend').disabled=true;
   const i=cur?.i??ITEMS.findIndex(t=>t.id==Object.keys(st.log).at(-1)),id=crypto.randomUUID().replaceAll('-',''),n=v=>({integerValue:String(v)});
-  try{await ask(':commit',{writes:[{update:{name:FS.split('/v1/')[1]+'/cheers/'+id,fields:{w:n(cw),m:n(cm),i:n(i<0?1:i)}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]});cAt=Date.now();await cLoad();$('cstat').textContent='응원을 붙였어요. 고마워요!'}catch{$('cstat').textContent='붙이지 못했어요. 잠시 뒤에 다시 눌러 주세요.'}$('csend').disabled=false};
+  try{await ask(':commit',{writes:[{update:{name:FS.split('/v1/')[1]+'/cheers/'+id,fields:{s:{stringValue:s},i:n(i<0?1:i),r:n(0)}},updateTransforms:[{fieldPath:'t',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]});cAt=Date.now();$('cs').value='';cDraw();await cLoad();$('cstat').textContent='응원을 붙였어요. 고마워요!'}catch(e){$('cstat').textContent=e==403?'이 문장은 올릴 수 없어요. 조금만 바꿔 주세요.':'붙이지 못했어요. 잠시 뒤에 다시 눌러 주세요.'}$('csend').disabled=false};
  if(st.n)hint('');fetchCount()}
 function fetchCount(){ask(':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'cheers'}]},aggregations:[{alias:'n',count:{}}]}}).then(b=>$('wn').textContent=b[0]?.result?.aggregateFields?.n?.integerValue||'').catch(()=>{})}
 document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
