@@ -460,7 +460,7 @@ const tws=new Set(),tw=(d,f,e=x=>1-(1-x)**3)=>new Promise(r=>tws.add({t:0,d:calm
 const io=x=>x<.5?4*x**3:1-(-2*x+2)**3/2,pop=x=>1+2.2*(x-1)**3+1.2*(x-1)**2,wait=s=>tw(s,()=>{});
 let state='idle',cur=null,hero=null,rot=0,rotV=0,drag=null,px=0,py=0,ang=0,down=0;
 const set=s=>{state=s;app.dataset.s=s};
-const hint=t=>{$('hint').textContent=t;$('hint').hidden=!t;$('wall0').hidden=!(typeof CHEER=='object'&&CHEER.key&&!t&&state=='idle')},go=$('go');
+const hint=t=>{$('hint').textContent=t;$('hint').hidden=!t;$('wall0').hidden=!(typeof CHEER=='string'&&CHEER&&!t&&state=='idle')},go=$('go');
 // 종이 꽃가루
 const cN=90,conf=new T.InstancedMesh(new T.PlaneGeometry(.13,.2),new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.25,metalness:.3}),cN),cp=[],dm=new T.Object3D();conf.frustumCulled=false;conf.visible=false;S.add(conf);
 for(let i=0;i<cN;i++){conf.setColorAt(i,new T.Color(['#e4007f','#ffffff','#8ad6f7','#ffd22e'][i%4]));cp.push({p:new T.Vector3(),v:new T.Vector3(),r:Math.random()*6})}
@@ -525,11 +525,11 @@ $('dex').onclick=()=>{
  $('grid').innerHTML=ITEMS.map((t,i)=>{const g=st.log[t.id];return`<li><button data-i="${i}" ${g?'':'disabled'} class="${t.top?'sec':''}"><img alt="" ${pics[i]?`src="${pics[i]}"`:''}>${g||!t.top?t.n:'시크릿'}<small>${g?'획득, '+g.g:'아직 안 나옴'}</small></button></li>`}).join('');$('book').showModal();const im=$('grid').querySelectorAll('img');let i=0;(function next(){while(pics[i])i++;if(i<ITEMS.length&&$('book').open){im[i].src=pics[i]=photo(i,320).toDataURL();setTimeout(next,0)}})()};
 $('grid').onclick=e=>{const b=e.target.closest('button');if(b)story(st.log[ITEMS[b.dataset.i].id])};
 /* ---------- 응원 방명록: 정해진 문장만 고르므로 욕설이나 개인정보가 들어올 수 없다 ---------- */
-const CHEER={project:'',key:''}; // Firebase 프로젝트를 만들면 여기에 채운다. 비어 있으면 방명록이 보이지 않는다
+const CHEER=window.claude?'':'yongye-gacha-2027'; // Firebase 프로젝트 ID. 비어 있으면 방명록이 보이지 않는다(Claude 안에서는 외부 저장소에 닿지 못해 숨긴다)
 const WHO=['시험 보는 너에게','새내기에게','졸업반에게','취준생에게','우리 과 동기에게','고생한 조장에게','자취생에게','통학러에게','나 자신에게'];
 const MSG=['찍은 것도 다 맞아라!','올해는 네 차례야','밥은 꼭 챙겨 먹자','천천히 가도 괜찮아','장학금 받자!','합격 소식 기다릴게','오늘도 잘 버텼어','2027년엔 더 웃자','A+ 가자!','종강까지 같이 가자','너라면 할 수 있어','푹 자고 다시 해 보자','좋은 사람만 만나길','지각 없는 한 해 되길','흉 나와도 액땜이야','송담이가 응원해'];
-const FS='https://firestore.googleapis.com/v1/projects/'+CHEER.project+'/databases/(default)/documents',ask=(p,b)=>fetch(FS+p+'?key='+CHEER.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(x=>{if(!x.ok)throw x.status;return x.json()});
-const cOn=!!CHEER.key;let cw=0,cm=0,cAt=0;
+const FS='https://firestore.googleapis.com/v1/projects/'+CHEER+'/databases/(default)/documents',ask=(p,b)=>fetch(FS+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(x=>{if(!x.ok)throw x.status;return x.json()});
+const cOn=!!CHEER;let cw=0,cm=0,cAt=0;
 const ago=t=>{const m=(Date.now()-t)/6e4|0;return m<1?'방금':m<60?m+'분 전':m<1440?(m/60|0)+'시간 전':(m/1440|0)+'일 전'};
 const thumb=i=>pics[i]??=photo(i,320).toDataURL();
 const cell=o=>{const n=k=>+(o.fields?.[k]?.integerValue??-1),w=WHO[n('w')],m=MSG[n('m')],i=n('i');if(!w||!m||!ITEMS[i])return null;const li=document.createElement('li'),im=new Image(),d=document.createElement('div'),t=document.createElement('small');im.src=thumb(i);im.alt=ITEMS[i].n;t.textContent=ago(Date.parse(o.fields.t.timestampValue)||Date.now());d.append(w+', '+m,t);li.append(im,d);return li};
