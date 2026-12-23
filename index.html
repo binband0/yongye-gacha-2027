@@ -558,6 +558,7 @@ if(cOn){$('cm').append(...MSG.slice(0,6).map(x=>{const b=document.createElement(
 /* 떠오르는 응원: 최근 12개를 오른쪽에서 하나씩 올려 보내고 위로 갈수록 흐려진다. 앞 풍선이 자기 높이만큼 비켜난 뒤에 다음 것이 나온다 */
 async function floatLoad(){try{const c=JSON.parse(sessionStorage.getItem('yasu-fl')||'null');if(c&&Date.now()-c.t<18e4)pool=c.p;else{const a=await ask(':runQuery',{structuredQuery:{from:[{collectionId:'cheers'}],orderBy:[{field:{fieldPath:'t'},direction:'DESCENDING'}],limit:12}});pool=a.map(x=>x.document&&read(x.document)).filter(Boolean).map(({s,i})=>({s,i}));sessionStorage.setItem('yasu-fl',JSON.stringify({t:Date.now(),p:pool}))}}catch{}
  setInterval(()=>{const F=$('float');if(!pool.length||F.hidden||document.hidden||document.querySelector('dialog[open]')||performance.now()<fAt)return;
+  const last=F.lastElementChild;if(last&&(calm||F.getBoundingClientRect().bottom-last.getBoundingClientRect().bottom<44))return;
   const p=pool[fi%pool.length],li=document.createElement('li'),im=new Image();fi++;im.alt='';im.src=thumb(p.i);li.append(im,p.s);li.onanimationend=()=>li.remove();F.append(li);
   const v=Math.min(innerHeight*.42,370)/7;fAt=performance.now()+(calm?7000:Math.max(1500,(li.offsetHeight+34)/v*1000))+(fi%pool.length?0:pool.length<5?3500:1200)},200)}
 function fetchCount(){ask(':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:{from:[{collectionId:'cheers'}]},aggregations:[{alias:'n',count:{}}]}}).then(b=>$('wn').textContent=b[0]?.result?.aggregateFields?.n?.integerValue||'').catch(()=>{})}
