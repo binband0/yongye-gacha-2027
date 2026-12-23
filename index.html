@@ -569,20 +569,31 @@ async function make(r){if(shot?.r===r)return shot;const it=ITEMS[r.i],txt=it.n+s
  if(LOGO.complete&&LOGO.width)x.drawImage(LOGO,540-210,1738,420,420*216/1327);
  return shot={r,name:'2027 생존 가챠 '+it.n+'.png',blob:await new Promise(k=>c.toBlob(k,'image/png')),url:c.toDataURL('image/png')}}
 /* 저장과 공유: 되는 방법부터 차례로 시도하고, 다 막히면 이미지를 크게 띄워 길게 눌러 저장하게 한다 */
-const LINK=location.href,LONG='이미지를 길게 누르면 저장하거나 공유할 수 있어요.';
+const LINK=location.origin+location.pathname,LONG='이미지를 길게 누르면 저장하거나 공유할 수 있어요.';
 let seen=null,tt;const dlp=window.claude?.use?window.claude.use('downloads').catch(()=>null):null;
 const say=t=>{if($('shot').open){$('how').textContent=t;return}$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3200)};
 async function story(r,msg=LONG){const m=await make(r);seen=r;$('pic').src=m.url;$('how').textContent=msg;if(!$('shot').open)$('shot').showModal()}
-async function save(r){const m=await make(r);
+/* 카톡, 인스타 같은 앱 안의 브라우저: 안드로이드에서는 공유 창과 내려받기가 막혀 있어 결과를 주소에 실어 기본 브라우저로 넘긴다 */
+const UA=navigator.userAgent,AND=/Android/i.test(UA),INAPP=/KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(|DaumApps|everytime|Line\/|; wv\)/i.test(UA);
+function outside(r){const u=LINK+'#r='+[r.i,r.f,...r.s,encodeURIComponent(r.g)].join('.');
+ location.href=/KAKAOTALK/i.test(UA)?'kakaotalk://web/openExternal?url='+encodeURIComponent(u):'intent://'+u.replace(/^https?:\/\//,'').replace('#','?')+'#Intent;scheme=https;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end';
+ setTimeout(()=>{if(!document.hidden)story(r,'이 앱 안에서는 공유 창을 열 수 없어요. 오른쪽 위 메뉴에서 다른 브라우저로 열어 주세요.')},1800)}
+async function save(r){if(!window.claude&&INAPP){if(navigator.share)return share(r);if(AND)return outside(r)}
+ const m=await make(r);
  if(!window.claude){const a=document.createElement('a');a.href=URL.createObjectURL(m.blob);a.download=m.name;a.click();return say('이미지를 저장했어요.')}
  const d=await Promise.race([dlp,new Promise(k=>setTimeout(k,1500,null))]);
  if(!d)return story(r,'이미지를 길게 누르면 저장할 수 있어요.');
  try{await d.save({filename:m.name,data:m.blob});say('이미지를 저장했어요.')}catch{story(r,'저장되지 않았어요. 이미지를 길게 눌러 저장해 보세요.')}}
-async function share(r){const m=await make(r),f=new File([m.blob],m.name,{type:'image/png'}),text=`나의 2027년 대학생 운세는 ${r.g}${bad(r.g)?'... 액땜 완료':''}! 생존템은 ${ITEMS[r.i].n}`;
- if(navigator.canShare?.({files:[f]}))try{return await navigator.share({files:[f],text:text+'\n'+LINK})}catch(e){if(e.name=='AbortError')return}
- try{await navigator.clipboard.write([new ClipboardItem({'image/png':m.blob})]);return story(r,'이미지를 복사했어요. 카톡이나 DM 대화창에 붙여넣으세요.')}catch{}
- try{await navigator.clipboard.writeText(text+'\n'+LINK);return story(r,'운세와 링크를 복사했어요. 이미지는 길게 눌러 공유하세요.')}catch{}
+/* 공유 창은 누른 직후에만 열린다. 그림이 미리 준비돼 있으면 기다림 없이 바로 부른다. 그림만 보내야 인스타와 카톡이 목록에 함께 뜬다 */
+async function share(r){
+ if(!navigator.share&&!window.claude&&AND&&INAPP)return outside(r);
+ const m=shot?.r===r?shot:await make(r),f=new File([m.blob],'yongye-gacha-2027.png',{type:'image/png'}),text=`나의 2027년 대학생 운세는 ${r.g}${bad(r.g)?'... 액땜 완료':''}! 생존템은 ${ITEMS[r.i].n}`;
+ if(navigator.share)try{return await navigator.share(navigator.canShare?.({files:[f]})?{files:[f]}:{text,url:LINK})}catch(e){if(e.name=='AbortError')return;if(!window.claude)return story(r,'이미지가 준비됐어요. 아래 공유하기를 한 번 더 눌러 주세요.')}
+ if(window.claude)return story(r,'여기서는 공유 창이 열리지 않아요. 공개 사이트에서 열면 카톡이나 인스타로 바로 보낼 수 있어요.');
+ try{await navigator.clipboard.write([new ClipboardItem({'image/png':m.blob})]);return story(r,'이 브라우저에는 공유 창이 없어서 이미지를 복사했어요. 대화창에 붙여넣으세요.')}catch{}
  story(r)}
+{const q=(location.hash.match(/^#r=(.+)/)||location.search.match(/[?&]r=([^&]+)/))?.[1]?.split('.');if(q?.length>=7){const[i,f,...v]=q,s=v.slice(0,-1).map(Number),g=decodeURIComponent(v.at(-1));
+ if(ITEMS[+i]&&(+f==-1||ITEMS[+i].f[+f])&&s.length==STAT.length&&s.every(n=>n>=0&&n<=5)&&/^(대흉|흉|소길|중길|길|대길)$/.test(g))setTimeout(()=>story({i:+i,f:+f,s,g},'아래 공유하기를 누르면 카톡, 인스타로 보낼 수 있어요.'),300);history.replaceState(null,'',location.pathname)}}
 const busy=(b,f)=>$(b).onclick=async()=>{$(b).disabled=true;try{await f()}finally{$(b).disabled=false}};
 busy('save1',()=>save(cur));busy('share1',()=>share(cur));busy('save2',()=>save(seen));busy('share2',()=>share(seen));
 
