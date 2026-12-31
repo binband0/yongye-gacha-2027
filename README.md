@@ -4,5 +4,5 @@
 
 - `index.html`: 게임 전체 (빌드 과정 없음)
 - 운세 문구: `index.html`의 `const ITEMS` 목록에서 수정
-- 주소: https://binband0.github.io/yongye-gacha-2027/
+- 주소: https://yasu-2027.github.io/
 - 배포: GitHub Pages. `main`에 올리면 사이트도 자동으로 바뀝니다.
